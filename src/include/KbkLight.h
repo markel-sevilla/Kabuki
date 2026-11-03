@@ -93,6 +93,28 @@ namespace Graphics
         KMesh* sphere_        = nullptr;
         float radius_         = 1.0f;   // radius of the reach of the light
     };
+
+     class KPointLight : public KLight
+    {
+    public:
+        KDirLight()
+        {
+            KLight::type_ = KLightType::Directional; 
+        }
+
+        ~KDirLight() override = default;
+
+        /** @brief: set light position */
+        void setDirection(const glm::vec3& pos);
+
+        /** @brief: get light position */
+        const glm::vec3& getDirection() const;
+
+   
+
+    private:
+        glm::vec3 direction_{0.0f};   // position of the light
+    };
 }
 
 #endif // HH_KBKLIGHT

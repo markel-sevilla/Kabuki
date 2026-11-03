@@ -29,6 +29,7 @@ namespace Graphics
         LightingPass,
         AmbientPass,
         DisplayPass,
+        ShadowPass,
         Total
     };
 
@@ -253,6 +254,38 @@ namespace Graphics
         * @return void 
         */
         DisplayPass(KRenderer* renderer, KShader* shader);
+
+        /**
+        * @brief  It executes the pass  
+        * @param[in] proj: projection matrix
+        * @param[in] view: view matix 
+        * @return void 
+        */
+        void execute(const glm::mat4& view, const glm::mat4& proj) const override;
+    };
+
+    class ShadowPass : public KPass
+    {
+
+        public:
+        
+        ShadowPass() = delete;
+        ShadowPass(const ShadowPass& pass) = delete;
+        void operator=(const ShadowPass& pass) = delete;
+
+
+        /**
+        * @brief  It destroys the pass  
+        */
+        ~ShadowPass() override {}
+
+        /**
+        * @brief  It loads the shader  
+        * @param[in] shader: shader that is going to be executed
+        * @param[in] renderer: owner
+        * @return void 
+        */
+        ShadowPass(KRenderer* renderer, KShader* shader);
 
         /**
         * @brief  It executes the pass  

@@ -20,7 +20,6 @@ int main()
 
     while (!glfwWindowShouldClose(pipeline->getWindow()))
     {
-        glfwSwapBuffers(pipeline->getWindow());
         glfwPollEvents();
 
         camera->update(pipeline->getWindow());

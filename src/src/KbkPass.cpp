@@ -35,6 +35,9 @@ namespace Graphics
 
 			case PassType::DisplayPass: // create the Display Pass with its shader
                 return std::unique_ptr<KPass>(static_cast<KPass*>(new DisplayPass(renderer, new KShader(vPath, fPath))));
+
+			case PassType::ShadowPass: // create the Shaodw Pass with its shader
+                return std::unique_ptr<KPass>(static_cast<KPass*>(new ShadowPass(renderer, new KShader(vPath, fPath))));
             
             default:
                 return nullptr;
@@ -278,6 +281,115 @@ namespace Graphics
 		glActiveTexture(GL_TEXTURE0);
 		glBindVertexArray(0);
 		glUseProgram(0);
+	}
+
+	ShadowPass::ShadowPass( KRenderer* renderer, KShader* shader ) : KPass::KPass(renderer, shader)    
+    {
+        LOG_TRACE("Shadow Pass was succesfully created");
+    }
+
+	void ShadowPass::execute(const glm::mat4& view, const glm::mat4& proj) const
+	{
+		glDepthMask(GL_TRUE);
+		// Enable face culling
+		glEnable(GL_CULL_FACE);
+
+		glCullFace(GL_FRONT); // to draw second pass draw again front faces
+
+		//create the lightview
+		glm::mat4 lightView = ComputeLighView();
+		
+		GLsizei size = 2048;
+		float znear = cam->mNearPlane;
+
+		for (int i = 0; i < 3; i++)
+		{
+			glm::vec4 max = glm::vec4{ -FLT_MAX }, min = glm::vec4{ FLT_MAX };
+			float pw = (i + 1) / 3.f;
+			splitPlaneZ[i] = splitLambda * (cam->mNearPlane * pow((cam->mFarPlane / cam->mNearPlane), pw))
+				      + ( 1 - splitLambda ) * ( cam->mNearPlane + ( pw ) * (cam->mFarPlane - cam->mNearPlane));
+
+			float blendedFar = i < 2 ? splitPlaneZ[i] + mBlendArea : splitPlaneZ[i];
+
+			//we create a split projection for each cascade
+			glm::mat4 splitProj = glm::perspective(cam->mFovy, 16 / 9.f, znear, blendedFar);
+
+			znear = splitPlaneZ[i];
+
+			//iterate through the frustum
+			std::vector<glm::vec4> frustum;
+			for (int j = 0; j < mNDCCube.size(); j++)
+			{
+				//transform to frustum 
+				glm::vec4 vertex = glm::inverse(splitProj) * mNDCCube[j];
+
+				//transform to light view space
+				vertex /= ( vertex.w);
+				frustum.push_back(vertex);
+			}
+
+			//create the aabb
+			for (int j = 0; j < frustum.size(); j++)
+			{
+				frustum[j] = lightView * glm::inverse(cam->mView) * frustum[j];
+				max = glm::max(max, frustum[j]);
+				min = glm::min(min, frustum[j]);
+			}
+
+			float xAxis = max.x - min.x;
+			float yAxis = max.y - min.y;
+
+			//coarse one of the axis
+			if (xAxis > yAxis)
+			{
+				max.y += (xAxis - yAxis) / 2.f;
+				min.y -= (xAxis - yAxis) / 2.f;
+			}
+			else
+			{
+				max.x += (yAxis - xAxis) / 2.f;
+				min.x -= (yAxis - xAxis) / 2.f;
+			}
+
+			glViewport(0, 0, size , size);
+			glClearColor(1.0, 1.0, 1.0, 1.0); // keep it white so it doesn't leak into g-buffer
+			glBindFramebuffer(GL_FRAMEBUFFER, buffers_.at("DepthBuffer" + std::to_string(i))->getHandle());
+			glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+			//keep the orthogonal matrices
+			mOrthogonals[i] = glm::ortho(min.x, max.x, min.y, max.y, -max.z - occluderDistance, -min.z );
+			shader_->Use();
+
+			for (auto& mesh : mMeshes)
+			{
+				glBindVertexArray(mesh->mVAO);
+
+				for (int i = 0; i < mesh->mM2Ws.size(); i++)
+				{
+					shader_->SetUniform("model", mesh->mM2Ws[i]);
+					shader_->SetUniform("lightProj", mOrthogonals[i]);
+					shader_->SetUniform("lightView", lightView);
+
+					glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(mesh->mIndices.size()), GL_UNSIGNED_INT, (void*)0);
+				}
+			}
+
+			size /=2;
+		}
+
+		glViewport(0, 0, 1600, 900);
+
+		//go back to default
+		glActiveTexture(GL_TEXTURE0);
+		glBindVertexArray(0);
+		glUseProgram(0);
+
+		// Enable face culling
+		//for lighting optimization disable face culling	
+		glCullFace(GL_BACK); // to draw second pass draw again front faces
+		glFrontFace(GL_CCW);
+
+
 	}
 
     void KPass::blitBuffers(const unsigned int src, const unsigned int dst, bool copy) const

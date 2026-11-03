@@ -21,37 +21,57 @@
     {
         //positions, normal, diffuse, depth
        // GLAttachmentKey key[4] = { GLAttachmentKey::PositionAtt, GLAttachmentKey::NormalAtt, GLAttachmentKey::DiffuseAtt, GLAttachmentKey::DepthAtt };
-        GLAttachment att[4] = {Graphics::GLAttachment::ColorHDR, Graphics::GLAttachment::ColorHDR, Graphics::GLAttachment::ColorLDR, Graphics::GLAttachment::Depth };
+       
+       
+       //TODO : change the string based key system to a enum based key systemX
+       
+       //DEPTH BUFFER: helper buffer to check z values in shadows  
+        GLAttachment att =  Graphics::GLAttachment::Depth;
+        KBuffer* depth[3]; 
+        auto pass = subscribeBuffer("data/shaders/shadowVertex.vs", "data/shaders/shadowFragment.fs", PassType::ShadowPass);
+
+        // subscribe a descending resolution shadowmap ( cascaded )
+        size_t size = 2048;
+        for(int i = 0; i < 3; i++)
+        {
+            depth[i] = subscribeBuffer(size, size, att);
+            size /= 2;            
+        }
         
-        //subscribe the buffer with four attachments
+        pass->attachBuffer("DepthBuffer0", depth[0]);
+        pass->attachBuffer("DepthBuffer1", depth[0]);
+        pass->attachBuffer("DepthBuffer2", depth[0]);
+        
+        
+        //GEOMETRY BUFFER: main buffer for storing mesh info
+        GLAttachment att[4] = {Graphics::GLAttachment::ColorHDR, Graphics::GLAttachment::ColorHDR, Graphics::GLAttachment::ColorLDR, Graphics::GLAttachment::Depth };
         auto buffer = subscribeBuffer(width_, height_, att, 4);
         
-        //subscribe the pass 
-        auto pass = subscribePass("data/shaders/geometryVertex.vs", "data/shaders/geometryFragment.fs", PassType::GPass);
-
-        //TODO : change the string based key system to a enum based key system
+        //GEOMETRY SHADER
+        pass = subscribePass("data/shaders/geometryVertex.vs", "data/shaders/geometryFragment.fs", PassType::GPass);
         pass->attachBuffer("GBuffer", buffer);
 
+        //PIXEL BUFFER: intermediate buffer used for several computations
         GLAttachment pixelatt[2] = {Graphics::GLAttachment::ColorHDR, Graphics::GLAttachment::Depth };
-        
-        auto pixel = subscribeBuffer(width_, height_, pixelatt, 2);
-        
+        auto pixel = subscribeBuffer(width_, height_, pixelatt, 2);    
+
+        //AMBIENT SHADER
         pass = subscribePass("data/shaders/ambientVertex.vs", "data/shaders/ambientFragment.fs", PassType::AmbientPass);
+        pass->attachBuffer("GBuffer", buffer);
+        pass->attachBuffer("Pixel", pixel);
        
-        pass->attachBuffer("GBuffer", buffer);
 
-        pass->attachBuffer("Pixel", pixel);
-
-        //subscribe the pass 
+        //LIGHTING SHADER 
         pass = subscribePass("data/shaders/lightVertex.vs", "data/shaders/lightFragment.fs", PassType::LightingPass);
-
         pass->attachBuffer("GBuffer", buffer);
-
         pass->attachBuffer("Pixel", pixel);
 
-        pass = subscribePass("data/shaders/displayVertex.vs", "data/shaders/displayFragment.fs", PassType::DisplayPass);
 
+        //DISPLAY SHADER
+        pass = subscribePass("data/shaders/displayVertex.vs", "data/shaders/displayFragment.fs", PassType::DisplayPass)
         pass->attachBuffer("Pixel", pixel);
+
+
 
          //Culling(avoid seen back faces of the objs)
         glEnable(GL_CULL_FACE);
@@ -124,7 +144,6 @@
         buffers_.push_back(  std::make_unique<KBuffer>(width, height, att));
 
         return getLastBuffer();
-
     }
 
     KBuffer* KRenderer::subscribeBuffer(int width, int height,  GLAttachment* attachments, int size)
