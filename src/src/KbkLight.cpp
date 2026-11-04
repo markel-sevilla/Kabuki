@@ -57,7 +57,7 @@ namespace Graphics
 
     void KPointLight::setSphere(KMesh* sphere)
     {
-        sphere_ = sphere;
+        sphere_ = std::unique_ptr<KMesh>(sphere);
     }
 
     KMesh* KPointLight::getSphere() const
@@ -73,5 +73,25 @@ namespace Graphics
     float KPointLight::getRadius() const
     {
         return radius_;
+    }
+
+    void KDirLight::setDirection(const glm::vec3& dir )
+    {
+        direction_ = dir;
+    }
+
+    float KDirLight::getDirection() const
+    {
+        return direction_;
+    }
+
+    void KDirLight::setColor(const glm::vec3& col )
+    {
+        color_ = col;
+    }
+
+    float KDirLight::getColor() const
+    {
+        return color_;
     }
 }

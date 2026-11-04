@@ -442,27 +442,22 @@ namespace Graphics
 			}
 		}
 
-		//find the lights
-		// if (file.find("directional_light") != file.end())
-		// {
-		// 	auto& dirlight = file["directional_light"];
+		if (file.find("directional_light") != file.end())
+		{
+			auto& dirlight = file["directional_light"];
 
-		// 	mScene->mDirLight = new DirLight();
+			auto light = new DirLight();
 
-		// 	if (dirlight.find("direction") != dirlight.end())
-		// 	{
-		// 		mScene->mDirLight->direction.x = dirlight["direction"]["x"];
-		// 		mScene->mDirLight->direction.y = dirlight["direction"]["y"];
-		// 		mScene->mDirLight->direction.z = dirlight["direction"]["z"];
-		// 	}
-		// 	if (dirlight.find("color") != dirlight.end())
-		// 	{
-		// 		mScene->mDirLight->color.x = dirlight["color"]["x"];
-		// 		mScene->mDirLight->color.y = dirlight["color"]["y"];
-		// 		mScene->mDirLight->color.z = dirlight["color"]["z"];
-		// 	}
+			if (dirlight.find("direction") != dirlight.end())
+			{
+				dirlight->setDirection(glm::vec3(dirlight["direction"]["x"], dirlight["direction"]["y"], dirlight["direction"]["z"]));
+			}
+			if (dirlight.find("color") != dirlight.end())
+			{
+				dirlight->setColor(glm::vec3(dirlight["color"]["x"], dirlight["color"]["y"], dirlight["color"]["z"]));
+			}
 
-		// }
+		}
     }
     void KPipeline::loadObjects(const char* filename)
     {

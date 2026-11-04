@@ -90,11 +90,11 @@ namespace Graphics
         glm::vec3 position_{0.0f};   // position of the light
         float movementRadius_ = 0.0f;
         float motionAngle_    = 0.0f;
-        KMesh* sphere_        = nullptr;
+        std::unique_ptr<KMesh> sphere_;
         float radius_         = 1.0f;   // radius of the reach of the light
     };
 
-     class KPointLight : public KLight
+    class KDirLight : public KLight
     {
     public:
         KDirLight()
@@ -110,10 +110,15 @@ namespace Graphics
         /** @brief: get light position */
         const glm::vec3& getDirection() const;
 
-   
+        /** @brief: set light position */
+        void setColor(const glm::vec3& col);
+
+        /** @brief: get light position */
+        const glm::vec3& getColor() const;
 
     private:
         glm::vec3 direction_{0.0f};   // position of the light
+        glm::vec3 color_{0.0f};   // position of the light
     };
 }
 
