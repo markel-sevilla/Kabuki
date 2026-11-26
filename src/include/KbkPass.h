@@ -294,6 +294,17 @@ namespace Graphics
         * @return void 
         */
         void execute(const glm::mat4& view, const glm::mat4& proj) const override;
+
+        private:
+
+        /**
+        * @brief  It executes the light view comps
+        * @return glm::mat4 a matrix that transforms to light view 
+        */
+        glm::mat4 computeLighView() const;
+        
+
+        const float occluderDistance_ = 50.f;
     };
 }
 

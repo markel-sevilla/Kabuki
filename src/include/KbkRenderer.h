@@ -33,6 +33,7 @@ namespace Graphics
         KRenderer(int w, int h) : width_(w), height_(h){
             
             generateQuad();
+            generateNdcCube();
         }
         
         /**
@@ -187,14 +188,30 @@ namespace Graphics
         const std::vector<std::unique_ptr<KLight>>& getLights() const;
 
         /**
+        * @brief  It gets the mesh vector
+        * @return mesh vector 
+        */
+        const KDirLight* getDirLight() const;
+
+        /**
         * @brief  It generates the quad that we will use 
         */
         void generateQuad();
+
+         /**
+        * @brief  It generates an ndc cube 
+        */
+        void generateNdcCube();
 
         /**
         * @brief  It retrieves the quad's id 
         */
         unsigned getQuadHandle() const { return quadVAO_; }
+
+        /**
+        * @brief  It retrieves the quad's id 
+        */
+        const std::vector<glm::vec4>& getNdcCube() const { return ndcCube_; }
 
         protected:
 
@@ -205,7 +222,7 @@ namespace Graphics
         std::vector<std::unique_ptr<KLight>> lights_;
 
         //generic quad to render :
-
+        std::vector<glm::vec4> ndcCube_;
         unsigned quadVAO_,quadVBO_;
         // std::vector<float> quadVertices_;
     };

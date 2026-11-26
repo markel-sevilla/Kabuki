@@ -28,7 +28,7 @@
        //DEPTH BUFFER: helper buffer to check z values in shadows  
         GLAttachment att =  Graphics::GLAttachment::Depth;
         KBuffer* depth[3]; 
-        auto pass = subscribeBuffer("data/shaders/shadowVertex.vs", "data/shaders/shadowFragment.fs", PassType::ShadowPass);
+        auto pass = subscribePass("data/shaders/shadowVertex.vs", "data/shaders/shadowFragment.fs", PassType::ShadowPass);
 
         // subscribe a descending resolution shadowmap ( cascaded )
         size_t size = 2048;
@@ -38,14 +38,19 @@
             size /= 2;            
         }
         
+        //subscrine the buffers 
         pass->attachBuffer("DepthBuffer0", depth[0]);
-        pass->attachBuffer("DepthBuffer1", depth[0]);
-        pass->attachBuffer("DepthBuffer2", depth[0]);
-        
+        pass->attachBuffer("DepthBuffer1", depth[1]);
+        pass->attachBuffer("DepthBuffer2", depth[2]);
         
         //GEOMETRY BUFFER: main buffer for storing mesh info
-        GLAttachment att[4] = {Graphics::GLAttachment::ColorHDR, Graphics::GLAttachment::ColorHDR, Graphics::GLAttachment::ColorLDR, Graphics::GLAttachment::Depth };
-        auto buffer = subscribeBuffer(width_, height_, att, 4);
+        KAttachment att2[4] = {
+            KAttachment(Graphics::GLAttachment::ColorHDR, GLTarget::Tex2D, GLAttachmentKey::Position),
+            KAttachment(Graphics::GLAttachment::ColorHDR, GLTarget::Tex2D, GLAttachmentKey::Normal),
+            KAttachment(Graphics::GLAttachment::ColorLDR, GLTarget::Tex2D, GLAttachmentKey::Diffuse),
+            KAttachment(Graphics::GLAttachment::Depth, GLTarget::Tex2D, GLAttachmentKey::Depth)
+        };
+        auto buffer = subscribeBuffer(width_, height_, att2, 4);
         
         //GEOMETRY SHADER
         pass = subscribePass("data/shaders/geometryVertex.vs", "data/shaders/geometryFragment.fs", PassType::GPass);
@@ -60,20 +65,16 @@
         pass->attachBuffer("GBuffer", buffer);
         pass->attachBuffer("Pixel", pixel);
        
-
         //LIGHTING SHADER 
         pass = subscribePass("data/shaders/lightVertex.vs", "data/shaders/lightFragment.fs", PassType::LightingPass);
         pass->attachBuffer("GBuffer", buffer);
         pass->attachBuffer("Pixel", pixel);
 
-
         //DISPLAY SHADER
-        pass = subscribePass("data/shaders/displayVertex.vs", "data/shaders/displayFragment.fs", PassType::DisplayPass)
+        pass = subscribePass("data/shaders/displayVertex.vs", "data/shaders/displayFragment.fs", PassType::DisplayPass);
         pass->attachBuffer("Pixel", pixel);
 
-
-
-         //Culling(avoid seen back faces of the objs)
+        //Culling(avoid seen back faces of the objs)
         glEnable(GL_CULL_FACE);
         glCullFace(GL_BACK); // to draw second pass draw again front faces
         glFrontFace(GL_CCW);
@@ -110,6 +111,21 @@
 		glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
 
 	}
+
+    void KRenderer::generateNdcCube()
+    {
+        ndcCube_ =
+		{
+			{1.f, 1.f, 1.f , 1  },
+			{-1.f,  1.f, 1.f , 1},
+			{1.f, -1., 1.f , 1  },
+			{1.f, 1.f, -1.f, 1  },
+            {-1.f, -1.f, 1.f, 1 },
+            {1.f,  -1.f, -1.f, 1},
+            {-1.f, 1.f, -1.f, 1 },
+            {-1.f, -1.f, -1.f, 1}
+		};
+    }
 
 
     KPass* KRenderer::getLastPass() const 
@@ -248,6 +264,17 @@
     const std::vector<std::unique_ptr<KLight>>& KRenderer::getLights() const
     {
         return lights_;
+    }
+
+    const KDirLight* KRenderer::getDirLight() const
+    {
+        for(auto& light : lights_ )
+        {
+            if(light->getType() == KLightType::Directional)
+                return static_cast<KDirLight*>(light.get());
+        }
+
+        return nullptr;
     }
 
  }

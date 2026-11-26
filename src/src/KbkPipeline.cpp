@@ -446,17 +446,19 @@ namespace Graphics
 		{
 			auto& dirlight = file["directional_light"];
 
-			auto light = new DirLight();
+			auto light = new KDirLight();
 
 			if (dirlight.find("direction") != dirlight.end())
 			{
-				dirlight->setDirection(glm::vec3(dirlight["direction"]["x"], dirlight["direction"]["y"], dirlight["direction"]["z"]));
+				light->setDirection(glm::vec3(dirlight["direction"]["x"], dirlight["direction"]["y"], dirlight["direction"]["z"]));
 			}
+			
 			if (dirlight.find("color") != dirlight.end())
 			{
-				dirlight->setColor(glm::vec3(dirlight["color"]["x"], dirlight["color"]["y"], dirlight["color"]["z"]));
+				light->setColor(glm::vec3(dirlight["color"]["x"], dirlight["color"]["y"], dirlight["color"]["z"]));
 			}
 
+			renderer_->addLight(light);
 		}
     }
     void KPipeline::loadObjects(const char* filename)

@@ -1,4 +1,5 @@
 #include "KbkLight.h"
+#include "Log.h"
 
 namespace Graphics
 {
@@ -62,7 +63,7 @@ namespace Graphics
 
     KMesh* KPointLight::getSphere() const
     {
-        return sphere_;
+        return sphere_.get();
     }
 
     void KPointLight::setRadius(float radius)
@@ -80,7 +81,7 @@ namespace Graphics
         direction_ = dir;
     }
 
-    float KDirLight::getDirection() const
+    const glm::vec3& KDirLight::getDirection() const
     {
         return direction_;
     }
@@ -90,8 +91,62 @@ namespace Graphics
         color_ = col;
     }
 
-    float KDirLight::getColor() const
+    const glm::vec3& KDirLight::getColor() const
     {
         return color_;
     }
+
+    void KDirLight::setOrthogonalMtx(const glm::mat4& mat, unsigned pos) const
+    {
+        if(pos < 3 && pos >= 0)
+            orthogonals_[pos] = mat;
+        else
+            LOG_ERROR("Position for the matrix in dir light was wrong!");
+    }
+
+    const glm::mat4& KDirLight::getOrthogonalMtx(unsigned pos) const
+    {
+        if(pos < 3 && pos >= 0)
+            return orthogonals_[pos];
+        else
+            LOG_ERROR("Position for the matrix in dir light was wrong!");        
+    }
+    
+    void KDirLight::setSplitPlane(float split, unsigned pos) const
+    {
+        if(pos < 3 && pos >= 0)
+            splitPlaneZ_[pos] = split;
+        else
+            LOG_ERROR("Position for the plane in dir light was wrong!");        
+    }
+
+    float KDirLight::getSplitPlane(unsigned pos) const
+    {
+        if(pos < 3 && pos >= 0)
+            return splitPlaneZ_[pos];
+        else
+            return -1;
+    }
+
+    float KDirLight::getOccluderDistance() const
+    {
+        return occluderDistance_;
+    }
+
+    float KDirLight::getLambdaSplit() const
+    {
+        return splitLambda_;
+    }
+
+    float KDirLight::getBlendArea() const
+    {
+        return blendArea_;
+    }
+
+    glm::mat4 KDirLight::computeLighView() const
+	{
+		glm::vec3 right = glm::normalize(glm::cross(direction_, glm::vec3(0, 1, 0)));
+		glm::vec3 up = glm::normalize(glm::cross(right, direction_));
+		return glm::lookAt(glm::vec3(0), direction_, up);
+	}
 }

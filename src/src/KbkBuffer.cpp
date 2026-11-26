@@ -165,6 +165,17 @@ namespace Graphics
 		handle_ = 0;
 	}
 
+	GLuint KBuffer::getAttachmentHandle(GLAttachmentKey key)
+	{
+		for (const auto& attachment : attachments_)
+		{
+			if (attachment.getKey() == key)
+				return attachment.getHandle();
+		}
+
+		return 0;
+	}
+
 	KBuffer::KBuffer(int width, int height, KAttachment* attachments, int size)
     {
 		if(size <= 0) return;

@@ -43,6 +43,15 @@ namespace Graphics
         Renderbuffer    // write-only, no sampleable
     };
 
+    enum class GLAttachmentKey
+    {
+        Position,
+        Normal,
+        Diffuse,
+        Depth,
+        Unknown
+    };
+
     // TODO; Think about a way of freely accesing each attachment without having to know the ecxact position in the buffer
     // Ideas : an enum class ? But what if a buffer uses less attachments and still want to use one that goes out of b?
     // put the attachments in a map instead of a vector and acces through a static key
@@ -63,9 +72,10 @@ namespace Graphics
           target_(GLTarget::Tex2D) {
         }
 
-        KAttachment(GLAttachment kind, GLTarget target = GLTarget::Tex2D) 
+        KAttachment(GLAttachment kind, GLTarget target = GLTarget::Tex2D, GLAttachmentKey key = GLAttachmentKey::Unknown) 
         : format_(ResolveFormat(kind)),
-          target_(target)
+          target_(target),
+          key_(key)
         {}
 
          /**
@@ -104,12 +114,15 @@ namespace Graphics
         * @return GLTarget
         */
         GLTarget getTarget() const { return target_; }
+
+        GLAttachmentKey getKey() const { return key_; }
        
         private:
 
         GLuint handle_; // texture handler
         GLFormatInfo format_;
         GLTarget target_;
+        GLAttachmentKey key_ = GLAttachmentKey::Unknown;
 
         /**
         * @brief  It loads the format of the texture  
@@ -151,6 +164,8 @@ namespace Graphics
         * @return handle  
         */
         GLuint getAttachmentHandle(unsigned i) {  return attachments_[i].getHandle(); }
+
+        GLuint getAttachmentHandle(GLAttachmentKey key);
         
 
         /**
@@ -166,8 +181,5 @@ namespace Graphics
         GLuint handle_;
         uint32_t width_, height;
         GLAttachmentStorage storage_;
-        
-        //TODO : change this to a map so that 
-        // we can use custom keys to retrieve each texture without knowing the pos in  the buffer
     };
 }

@@ -132,7 +132,7 @@ namespace Graphics
 	    //activate the textures of the g buffer
 	    glActiveTexture(GL_TEXTURE0);
 	    shader_->SetUniform("diffuseTex", 0);
-	    glBindTexture(GL_TEXTURE_2D, buffers_.at("GBuffer")->getAttachmentHandle(2));
+	    glBindTexture(GL_TEXTURE_2D, buffers_.at("GBuffer")->getAttachmentHandle(GLAttachmentKey::Diffuse));
 
 	    shader_->SetUniform("occlussion", false);
         
@@ -184,15 +184,15 @@ namespace Graphics
 	    //activate the textures of the g buffer
 	    glActiveTexture(GL_TEXTURE0);
 	    shader_->SetUniform("posTex", 0);
-	    glBindTexture(GL_TEXTURE_2D, buffer->getAttachmentHandle(0)); // TODO: pos id, have to change
+	    glBindTexture(GL_TEXTURE_2D, buffer->getAttachmentHandle(GLAttachmentKey::Position));
         
 	    glActiveTexture(GL_TEXTURE1);
 	    shader_->SetUniform("normalTex", 1);
-	    glBindTexture(GL_TEXTURE_2D, buffer->getAttachmentHandle(1)); // TODO: normal id, have to change
+	    glBindTexture(GL_TEXTURE_2D, buffer->getAttachmentHandle(GLAttachmentKey::Normal));
         
 	    glActiveTexture(GL_TEXTURE2);
 	    shader_->SetUniform("diffuseTex", 2);
-	    glBindTexture(GL_TEXTURE_2D, buffer->getAttachmentHandle(2)); // TODO: diffuse id, have to change 
+	    glBindTexture(GL_TEXTURE_2D, buffer->getAttachmentHandle(GLAttachmentKey::Diffuse));
         
 	    //do the light pass
 	    for (int i = 0; i < getLights().size(); i++)
@@ -295,33 +295,40 @@ namespace Graphics
 		glEnable(GL_CULL_FACE);
 
 		glCullFace(GL_FRONT); // to draw second pass draw again front faces
+		
+		auto dirlight = owner_->getDirLight();
 
 		//create the lightview
-		glm::mat4 lightView = ComputeLighView();
+		glm::mat4 lightView = dirlight->computeLighView();
 		
 		GLsizei size = 2048;
-		float znear = cam->mNearPlane;
+
+		float A = proj[2][2];
+		float B = proj[3][2];   // column 3, row 2
+		float znear = B / (A - 1.0f);
+		float zfar  = B / (A + 1.0f);
+		float fovy   = 2.0f * atan(1.0f / proj[1][1]);
 
 		for (int i = 0; i < 3; i++)
 		{
 			glm::vec4 max = glm::vec4{ -FLT_MAX }, min = glm::vec4{ FLT_MAX };
 			float pw = (i + 1) / 3.f;
-			splitPlaneZ[i] = splitLambda * (cam->mNearPlane * pow((cam->mFarPlane / cam->mNearPlane), pw))
-				      + ( 1 - splitLambda ) * ( cam->mNearPlane + ( pw ) * (cam->mFarPlane - cam->mNearPlane));
+			dirlight->setSplitPlane( dirlight->getLambdaSplit() * (znear * pow((zfar / znear), pw))
+				      			 + ( 1 - dirlight->getLambdaSplit() ) * ( znear + ( pw ) * (zfar - znear)) , i);
 
-			float blendedFar = i < 2 ? splitPlaneZ[i] + mBlendArea : splitPlaneZ[i];
+			float blendedFar = i < 2 ? dirlight->getSplitPlane(i) + dirlight->getBlendArea() : dirlight->getSplitPlane(i);
 
 			//we create a split projection for each cascade
-			glm::mat4 splitProj = glm::perspective(cam->mFovy, 16 / 9.f, znear, blendedFar);
+			glm::mat4 splitProj = glm::perspective(fovy, 16 / 9.f, znear, blendedFar);
 
-			znear = splitPlaneZ[i];
+			znear = dirlight->getSplitPlane(i);
 
 			//iterate through the frustum
 			std::vector<glm::vec4> frustum;
-			for (int j = 0; j < mNDCCube.size(); j++)
+			for (int j = 0; j < owner_->getNdcCube().size(); j++)
 			{
 				//transform to frustum 
-				glm::vec4 vertex = glm::inverse(splitProj) * mNDCCube[j];
+				glm::vec4 vertex = glm::inverse(splitProj) * owner_->getNdcCube()[j];
 
 				//transform to light view space
 				vertex /= ( vertex.w);
@@ -331,7 +338,7 @@ namespace Graphics
 			//create the aabb
 			for (int j = 0; j < frustum.size(); j++)
 			{
-				frustum[j] = lightView * glm::inverse(cam->mView) * frustum[j];
+				frustum[j] = lightView * glm::inverse(view) * frustum[j];
 				max = glm::max(max, frustum[j]);
 				min = glm::min(min, frustum[j]);
 			}
@@ -357,20 +364,20 @@ namespace Graphics
 			glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 			//keep the orthogonal matrices
-			mOrthogonals[i] = glm::ortho(min.x, max.x, min.y, max.y, -max.z - occluderDistance, -min.z );
+			dirlight->setOrthogonalMtx(glm::ortho(min.x, max.x, min.y, max.y, -max.z - owner_->getDirLight()->getOccluderDistance(), -min.z ), i);
 			shader_->Use();
 
-			for (auto& mesh : mMeshes)
+			for (auto& mesh : getMeshes())
 			{
-				glBindVertexArray(mesh->mVAO);
+				glBindVertexArray(mesh->getVAO());
 
-				for (int i = 0; i < mesh->mM2Ws.size(); i++)
+				for (int i = 0; i < mesh->getM2Ws().size(); i++)
 				{
-					shader_->SetUniform("model", mesh->mM2Ws[i]);
-					shader_->SetUniform("lightProj", mOrthogonals[i]);
+					shader_->SetUniform("model", mesh->getM2Ws()[i]);
+					shader_->SetUniform("lightProj", dirlight->getOrthogonalMtx(i));
 					shader_->SetUniform("lightView", lightView);
 
-					glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(mesh->mIndices.size()), GL_UNSIGNED_INT, (void*)0);
+					glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(mesh->getIndices().size()), GL_UNSIGNED_INT, (void*)0);
 				}
 			}
 
@@ -452,4 +459,5 @@ namespace Graphics
 		return buffers_.at(key);
 	}
 
+	
 }

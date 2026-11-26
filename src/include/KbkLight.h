@@ -1,14 +1,14 @@
 #ifndef HH_KBKLIGHT
 #define HH_KBKLIGHT
 
+#define GLM_ENABLE_EXPERIMENTAL
 #include <glm/glm.hpp>
-#include <glm/vec4.hpp>
-#include <glm/vec3.hpp>
+#include <glm/gtx/transform.hpp>
+#include <memory>
+#include "KbkMesh.h"
 
 namespace Graphics
 {
-    class KMesh;
-
     enum class KLightType {
 
         Point,
@@ -97,7 +97,9 @@ namespace Graphics
     class KDirLight : public KLight
     {
     public:
-        KDirLight()
+        KDirLight() : splitLambda_(0.5), 
+                      occluderDistance_(50), 
+                      blendArea_(30)
         {
             KLight::type_ = KLightType::Directional; 
         }
@@ -116,7 +118,36 @@ namespace Graphics
         /** @brief: get light position */
         const glm::vec3& getColor() const;
 
+        /** @brief: set light ortho matrix */
+        void setOrthogonalMtx(const glm::mat4& mat, unsigned pos) const;
+
+        /** @brief: get light ortho matrix */
+        const glm::mat4& getOrthogonalMtx(unsigned pos) const;
+
+        /** @brief: set light split plane */
+        void setSplitPlane(float split, unsigned pos) const;
+
+        /** @brief: get light split plane */
+        float getSplitPlane(unsigned pos) const;
+
+        /** @brief: get light occluder distance */
+        float getOccluderDistance() const;
+
+        /** @brief: get light lambda split */
+        float getLambdaSplit() const;
+
+        /** @brief: get light blend area */
+        float getBlendArea() const;
+
+        /** @brief: compute the light view matrix */
+        glm::mat4 computeLighView() const;
+
     private:
+        mutable glm::mat4 orthogonals_[3];
+        mutable float splitPlaneZ_[3];
+		mutable float splitLambda_ = 0.5;
+	    float occluderDistance_ = 50.0f;
+	    float blendArea_ = 30.0f;
         glm::vec3 direction_{0.0f};   // position of the light
         glm::vec3 color_{0.0f};   // position of the light
     };
