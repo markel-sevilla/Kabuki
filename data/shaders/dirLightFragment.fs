@@ -148,7 +148,7 @@ vec3 phongLighting()
     // Read data from G-Buffer 
 	vec4 diffTexValue = texture(diffuseTex, UV); 
 	vec4 posTexValue = texture(posTex, UV);
-	vec4 normalTexValue = (texture(normalTex, UV) + 1) * 0.5;
+	vec4 normalTexValue = texture(normalTex, UV) * 2.0 - 1.0;
 	
 	// Get values from data 
 	vec3 diffuse = diffTexValue.rgb;

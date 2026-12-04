@@ -28,6 +28,7 @@ namespace Graphics
         GPass,
         LightingPass,
         AmbientPass,
+        DirLightPass,
         DisplayPass,
         ShadowPass,
         Total
@@ -305,6 +306,39 @@ namespace Graphics
         
 
         const float occluderDistance_ = 50.f;
+    };
+
+    class DirLightPass : public KPass
+    {
+
+        public:
+        
+        DirLightPass() = delete;
+        DirLightPass(const DirLightPass& pass) = delete;
+        void operator=(const DirLightPass& pass) = delete;
+
+
+        /**
+        * @brief  It destroys the pass  
+        */
+        ~DirLightPass() override {}
+
+        /**
+        * @brief  It loads the shader  
+        * @param[in] shader: shader that is going to be executed
+        * @param[in] renderer: owner
+        * @return void 
+        */
+        DirLightPass(KRenderer* renderer, KShader* shader);
+
+        /**
+        * @brief  It executes the pass  
+        * @param[in] proj: projection matrix
+        * @param[in] view: view matix 
+        * @return void 
+        */
+        void execute(const glm::mat4& view, const glm::mat4& proj) const override;
+
     };
 }
 

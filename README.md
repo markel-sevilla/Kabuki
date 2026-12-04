@@ -43,6 +43,28 @@ Kabuki is an OpenGL 4.3 based lightweight library written in C++20/23. The main 
 ## Project Structure
 //TODO
 
+## Deferred Rendering Status
+
+The deferred renderer has reached the following migration state:
+
+- [X] G-buffer for position, normal, diffuse/specular, and depth
+- [X] Named G-buffer attachments
+- [X] Ambient pass
+- [X] Point-light pass
+- [X] Directional-light pass
+- [X] Three directional shadow depth buffers
+- [ ] Point lights integrated with G-buffer depth testing
+- [ ] Directional shadow sampling and PCF
+- [ ] Decals
+- [ ] Ambient occlusion and bilateral filtering
+- [ ] Bloom
+- [ ] G-buffer debug views
+- [ ] Dynamic framebuffer resize
+
+The current rendering pass order is: shadow maps, geometry pass, ambient pass, directional-light pass, point-light pass, and display pass.
+
+Pencil rendering, hatching, contour, distortion, and edge techniques are intentionally outside the current deferred-renderer migration and are planned for a later independent subsystem phase.
+
 ## Roadmap
 
 - [X] Window creation
@@ -56,7 +78,7 @@ Kabuki is an OpenGL 4.3 based lightweight library written in C++20/23. The main 
     - [ ] PBR materials
 - [X] KPipeline system:
     -   [X] Specific KRender class to differentitate between rendering modes:
-        -   []  Deferred renderer
+        -   [X]  Deferred renderer
         -   []  Fwd renderer
         -   []  Inst renderer
         -   []  RayT renderer
@@ -68,8 +90,8 @@ Kabuki is an OpenGL 4.3 based lightweight library written in C++20/23. The main 
     -   [ ] Add multithreading 
 - [ ] General lighting effects:
     - [X] Point Light 
-    - [ ] Dir Light
-    - [ ] Ambient Light
+    - [X] Dir Light
+    - [X] Ambient Light
     - [ ] Ambient Occ
 - [ ] Texture Mapping effects:
     - [ ] Decals

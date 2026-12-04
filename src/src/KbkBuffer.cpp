@@ -255,33 +255,37 @@ namespace Graphics
     KBuffer::KBuffer(int width, int height, KAttachment& att)
 	{
 		glGenFramebuffers(1, &handle_);
-	    glBindFramebuffer(GL_FRAMEBUFFER , handle_);
-		
-		//standard color buffer 
+	    glBindFramebuffer(GL_FRAMEBUFFER, handle_);
+
 	    glGenTextures(1, &att.getHandle());
 	    glBindTexture(GL_TEXTURE_2D, att.getHandle());
 	    glTexImage2D(GL_TEXTURE_2D, 0, att.getFormat().internalFormat_, width, height, 0, att.getFormat().format_, att.getFormat().type_, NULL);
 	    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
-		//see if the attachment is clamped 
 		if(att.getFormat().clamped)
 		{
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 		}
 
-	    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, att.getHandle(), 0);
-		
-    	// Tell OpenGL which color attachments we�ll use (of this framebuffer) for rendering
-		GLuint attachment = GL_COLOR_ATTACHMENT0;
-    	glDrawBuffers(1, &attachment);
+		if(att.getFormat().attachmentPoint_ == GL_DEPTH_ATTACHMENT)
+		{
+			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, att.getHandle(), 0);
+			glDrawBuffer(GL_NONE);
+			glReadBuffer(GL_NONE);
+		}
+		else
+		{
+			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, att.getHandle(), 0);
+
+			GLuint attachment = GL_COLOR_ATTACHMENT0;
+			glDrawBuffers(1, &attachment);
+		}
 
 		GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-		// Check if framebuffer is complete
 		if (status != GL_FRAMEBUFFER_COMPLETE)
 			isFrameBufferComplete(status);
-
 
 		attachments_.push_back(att);
     	glBindFramebuffer(GL_FRAMEBUFFER, 0);

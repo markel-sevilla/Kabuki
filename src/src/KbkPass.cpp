@@ -33,6 +33,9 @@ namespace Graphics
             case PassType::LightingPass: // create the Lighting with its shader
                 return std::unique_ptr<KPass>(static_cast<KPass*>(new LightingPass(renderer, new KShader(vPath, fPath))));
 
+            case PassType::DirLightPass:
+                return std::unique_ptr<KPass>(static_cast<KPass*>(new DirLightPass(renderer, new KShader(vPath, fPath))));
+
 			case PassType::DisplayPass: // create the Display Pass with its shader
                 return std::unique_ptr<KPass>(static_cast<KPass*>(new DisplayPass(renderer, new KShader(vPath, fPath))));
 
@@ -120,16 +123,16 @@ namespace Graphics
    
     void AmbientPass::execute(const glm::mat4& view, const glm::mat4& proj) const
     {
-        blitBuffers(0, buffers_.at("Pixel")->getHandle(), false);
-        
-	    // Enable blending
-	    glEnable(GL_BLEND);
-	    // Set additive blending
-	    glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+        bindFrameBuffer(buffers_.at("Pixel")->getHandle(), true);
+
+        glDisable(GL_DEPTH_TEST);
+        glDepthMask(GL_FALSE);
+
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_ONE, GL_ONE);
 
 	    shader_->Use();
 
-	    //activate the textures of the g buffer
 	    glActiveTexture(GL_TEXTURE0);
 	    shader_->SetUniform("diffuseTex", 0);
 	    glBindTexture(GL_TEXTURE_2D, buffers_.at("GBuffer")->getAttachmentHandle(GLAttachmentKey::Diffuse));
@@ -154,6 +157,11 @@ namespace Graphics
 
 	    renderQuad();
 
+        glDisable(GL_BLEND);
+        glDepthMask(GL_TRUE);
+        glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_LESS);
+
 	    glBindVertexArray(0);
 	    glUseProgram(0);
     }
@@ -166,11 +174,23 @@ namespace Graphics
 
     void LightingPass::execute(const glm::mat4& view, const glm::mat4& proj) const
     {
-        //TODO : put a check so that if the previous buffer and the current one are the same we don't chwck 
         auto& buffer = buffers_.at("GBuffer");
-        //blitBuffers(0, buffers_.at("Pixel")->getHandle(), false); // change to pixel buffer 
+        auto& pixel = buffers_.at("Pixel");
 
-		// Disable depth writes 
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, buffer->getHandle());
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, pixel->getHandle());
+        glBlitFramebuffer(
+            0, 0, owner_->getWidth(), owner_->getHeight(),
+            0, 0, owner_->getWidth(), owner_->getHeight(),
+            GL_DEPTH_BUFFER_BIT, GL_NEAREST
+        );
+
+        glBindFramebuffer(GL_FRAMEBUFFER, pixel->getHandle());
+
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_ONE, GL_ONE);
+
+		// Disable depth writes
 	    glDepthMask(GL_FALSE);
 	    glDepthFunc(GL_GREATER);
 
@@ -222,17 +242,13 @@ namespace Graphics
 
 	    	shader_->SetUniform("light.color", glm::vec3(light->getColor()));
 	    	shader_->SetUniform("light.radius", light->getRadius() );
+	    	shader_->SetUniform("dirLight", false);
             
-	    	// if (mAnimateLights)
-	    	// {
-	    	// 	mLights[i]->motionAngle += 0.0016f;
-	    	// }
-
 	    	// we reconstruct the camera position from the view matrix
 	    	shader_->SetUniform("viewPos", glm::vec3(glm::inverse(view)[3]));
         
-	    	shader_->SetUniform("width", 1600.f);
-	    	shader_->SetUniform("height", 900.f);
+	    	shader_->SetUniform("width", static_cast<float>(owner_->getWidth()));
+	    	shader_->SetUniform("height", static_cast<float>(owner_->getHeight()));
 
 	    	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(light->getSphere()->getIndices().size()), GL_UNSIGNED_INT, (void*)0);
 
@@ -242,8 +258,11 @@ namespace Graphics
 	    glCullFace(GL_BACK); // to draw second pass draw again front faces
 	    glFrontFace(GL_CCW);
 
+	    glDisable(GL_BLEND);
+	    glCullFace(GL_BACK);
+	    glFrontFace(GL_CCW);
 	    glDepthMask(GL_TRUE);
-	    glDepthFunc(GL_LEQUAL);
+	    glDepthFunc(GL_LESS);
 	    glBindVertexArray(0);
 	    glUseProgram(0);
     }
@@ -399,6 +418,77 @@ namespace Graphics
 
 	}
 
+	DirLightPass::DirLightPass( KRenderer* renderer, KShader* shader ) : KPass::KPass(renderer, shader)    
+    {
+        LOG_TRACE("DirLight Pass was succesfully created");
+    }
+
+	void DirLightPass::execute(const glm::mat4& view, const glm::mat4& proj) const
+	{
+		auto& gBuffer = buffers_.at("GBuffer");
+		auto& pixel = buffers_.at("Pixel");
+		auto dirLight = owner_->getDirLight();
+
+		if(dirLight == nullptr)
+			return;
+
+		bindFrameBuffer(pixel->getHandle(), false);
+
+		glDisable(GL_DEPTH_TEST);
+		glDepthMask(GL_FALSE);
+		glEnable(GL_BLEND);
+		glBlendFunc(GL_ONE, GL_ONE);
+
+		shader_->Use();
+		shader_->SetUniform("m2w", glm::mat4(1.0f));
+
+		glActiveTexture(GL_TEXTURE0);
+		shader_->SetUniform("posTex", 0);
+		glBindTexture(GL_TEXTURE_2D, gBuffer->getAttachmentHandle(GLAttachmentKey::Position));
+
+		glActiveTexture(GL_TEXTURE1);
+		shader_->SetUniform("normalTex", 1);
+		glBindTexture(GL_TEXTURE_2D, gBuffer->getAttachmentHandle(GLAttachmentKey::Normal));
+
+		glActiveTexture(GL_TEXTURE2);
+		shader_->SetUniform("diffuseTex", 2);
+		glBindTexture(GL_TEXTURE_2D, gBuffer->getAttachmentHandle(GLAttachmentKey::Diffuse));
+
+		for(int i = 0; i < 3; i++)
+		{
+			glActiveTexture(GL_TEXTURE3 + i);
+			shader_->SetUniform("cascades[" + std::to_string(i) + "]", 3 + i);
+			glBindTexture(GL_TEXTURE_2D, buffers_.at("DepthBuffer" + std::to_string(i))->getAttachmentHandle(0));
+		}
+
+		glm::vec3 direction = glm::normalize(dirLight->getDirection());
+		shader_->SetUniform("light.dir", glm::vec3(view * glm::vec4(direction, 0.0f)));
+		shader_->SetUniform("light.color", dirLight->getColor());
+
+		glm::mat4 lightView = dirLight->computeLighView();
+		for(int i = 0; i < 3; i++)
+		{
+			shader_->SetUniform("lightMat[" + std::to_string(i) + "]", dirLight->getOrthogonalMtx(i) * lightView);
+			shader_->SetUniform("depth[" + std::to_string(i) + "]", dirLight->getSplitPlane(i));
+		}
+
+		shader_->SetUniform("viewPos", glm::vec3(glm::inverse(view)[3]));
+		shader_->SetUniform("viewMat", view);
+		shader_->SetUniform("bias", 0.001f);
+		shader_->SetUniform("pcf", 0);
+		shader_->SetUniform("blendArea", dirLight->getBlendArea());
+		shader_->SetUniform("colorsBool", false);
+
+		renderQuad();
+
+		glDisable(GL_BLEND);
+		glDepthMask(GL_TRUE);
+		glEnable(GL_DEPTH_TEST);
+		glDepthFunc(GL_LESS);
+		glBindVertexArray(0);
+		glActiveTexture(GL_TEXTURE0);
+		glUseProgram(0);
+	}
     void KPass::blitBuffers(const unsigned int src, const unsigned int dst, bool copy) const
 	{
 		glBindFramebuffer(GL_FRAMEBUFFER, dst);

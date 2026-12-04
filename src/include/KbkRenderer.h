@@ -208,6 +208,10 @@ namespace Graphics
         */
         unsigned getQuadHandle() const { return quadVAO_; }
 
+        int getWidth() const { return width_; }
+
+        int getHeight() const { return height_; }
+
         /**
         * @brief  It retrieves the quad's id 
         */

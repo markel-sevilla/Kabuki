@@ -28,6 +28,8 @@
        //DEPTH BUFFER: helper buffer to check z values in shadows  
         GLAttachment att =  Graphics::GLAttachment::Depth;
         KBuffer* depth[3]; 
+
+        //SHADOW PASS: pass that renders the scene from the light point of view to generate a depth map
         auto pass = subscribePass("data/shaders/shadowVertex.vs", "data/shaders/shadowFragment.fs", PassType::ShadowPass);
 
         // subscribe a descending resolution shadowmap ( cascaded )
@@ -65,6 +67,14 @@
         pass->attachBuffer("GBuffer", buffer);
         pass->attachBuffer("Pixel", pixel);
        
+        //DIRECTIONAL LIGHTING SHADER
+        pass = subscribePass("data/shaders/dirLightVertex.vs", "data/shaders/dirLightFragment.fs", PassType::DirLightPass);
+        pass->attachBuffer("GBuffer", buffer);
+        pass->attachBuffer("Pixel", pixel);
+        pass->attachBuffer("DepthBuffer0", depth[0]);
+        pass->attachBuffer("DepthBuffer1", depth[1]);
+        pass->attachBuffer("DepthBuffer2", depth[2]);
+
         //LIGHTING SHADER 
         pass = subscribePass("data/shaders/lightVertex.vs", "data/shaders/lightFragment.fs", PassType::LightingPass);
         pass->attachBuffer("GBuffer", buffer);
