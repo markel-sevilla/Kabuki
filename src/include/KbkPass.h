@@ -31,6 +31,8 @@ namespace Graphics
         DirLightPass,
         DisplayPass,
         ShadowPass,
+        ShadowMapDrawPass,
+        DecalPass,
         Total
     };
 
@@ -330,6 +332,39 @@ namespace Graphics
         * @return void 
         */
         DirLightPass(KRenderer* renderer, KShader* shader);
+
+        /**
+        * @brief  It executes the pass  
+        * @param[in] proj: projection matrix
+        * @param[in] view: view matix 
+        * @return void 
+        */
+        void execute(const glm::mat4& view, const glm::mat4& proj) const override;
+
+    };
+
+    class ShadowMapDrawPass : public KPass
+    {
+
+        public:
+        
+        ShadowMapDrawPass() = delete;
+        ShadowMapDrawPass(const ShadowMapDrawPass& pass) = delete;
+        void operator=(const ShadowMapDrawPass& pass) = delete;
+
+
+        /**
+        * @brief  It destroys the pass  
+        */
+        ~ShadowMapDrawPass() override {}
+
+        /**
+        * @brief  It loads the shader  
+        * @param[in] shader: shader that is going to be executed
+        * @param[in] renderer: owner
+        * @return void 
+        */
+        ShadowMapDrawPass(KRenderer* renderer, KShader* shader);
 
         /**
         * @brief  It executes the pass  

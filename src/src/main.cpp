@@ -14,9 +14,9 @@ int main()
     //init the pipeline
     auto pipeline = Graphics::KPipeline::kCreatePipelineGL(1600, 900, Graphics::KRenderType::DEF, true, true);
     
-    pipeline->loadObjects("data/scenes/scene.json");
+    pipeline->loadObjects("data/scenes/scene2.json");
 
-    auto camera = Graphics::KCamera::loadCamera("data/scenes/scene.json");
+    auto camera = Graphics::KCamera::loadCamera("data/scenes/scene2.json");
 
     while (!glfwWindowShouldClose(pipeline->getWindow()))
     {

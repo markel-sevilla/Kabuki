@@ -54,7 +54,9 @@ The deferred renderer has reached the following migration state:
 - [X] Directional-light pass
 - [X] Three directional shadow depth buffers
 - [ ] Point lights integrated with G-buffer depth testing
-- [ ] Directional shadow sampling and PCF
+- [ ] Stabilize directional-light pass without shadows
+- [ ] Replace view-dependent directional-light evaluation with a stable camera-independent setup
+- [ ] Directional shadow sampling and PCF, or use a scene-scaled single shadow map instead of cascades for closed scenes
 - [ ] Decals
 - [ ] Ambient occlusion and bilateral filtering
 - [ ] Bloom

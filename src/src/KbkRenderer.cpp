@@ -40,6 +40,8 @@
             size /= 2;            
         }
         
+        // TODOD: I need to change the way the passes are attached to the buffers
+
         //subscrine the buffers 
         pass->attachBuffer("DepthBuffer0", depth[0]);
         pass->attachBuffer("DepthBuffer1", depth[1]);
@@ -75,6 +77,14 @@
         pass->attachBuffer("DepthBuffer1", depth[1]);
         pass->attachBuffer("DepthBuffer2", depth[2]);
 
+        //SHADOW MAP DRAW SHADER
+        pass = subscribePass("data/shaders/dirLightVertex.vs", "data/shaders/shadowMapFrag.fs", PassType::ShadowMapDrawPass);
+        pass->attachBuffer("GBuffer", buffer);
+        pass->attachBuffer("Pixel", pixel);
+        pass->attachBuffer("DepthBuffer0", depth[0]); // TODO: intrnal buffers also need to be changed 
+        pass->attachBuffer("DepthBuffer1", depth[1]);
+        pass->attachBuffer("DepthBuffer2", depth[2]);
+        
         //LIGHTING SHADER 
         pass = subscribePass("data/shaders/lightVertex.vs", "data/shaders/lightFragment.fs", PassType::LightingPass);
         pass->attachBuffer("GBuffer", buffer);

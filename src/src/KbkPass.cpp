@@ -41,6 +41,9 @@ namespace Graphics
 
 			case PassType::ShadowPass: // create the Shaodw Pass with its shader
                 return std::unique_ptr<KPass>(static_cast<KPass*>(new ShadowPass(renderer, new KShader(vPath, fPath))));
+
+			case PassType::ShadowMapDrawPass: // create the Shaodw Pass with its shader
+                return std::unique_ptr<KPass>(static_cast<KPass*>(new ShadowMapDrawPass(renderer, new KShader(vPath, fPath))));
             
             default:
                 return nullptr;
@@ -309,14 +312,17 @@ namespace Graphics
 
 	void ShadowPass::execute(const glm::mat4& view, const glm::mat4& proj) const
 	{
+		auto dirlight = owner_->getDirLight();
+
+		if(dirlight == nullptr)
+			return;
+
 		glDepthMask(GL_TRUE);
 		// Enable face culling
 		glEnable(GL_CULL_FACE);
 
 		glCullFace(GL_FRONT); // to draw second pass draw again front faces
 		
-		auto dirlight = owner_->getDirLight();
-
 		//create the lightview
 		glm::mat4 lightView = dirlight->computeLighView();
 		
@@ -487,6 +493,45 @@ namespace Graphics
 		glDepthFunc(GL_LESS);
 		glBindVertexArray(0);
 		glActiveTexture(GL_TEXTURE0);
+		glUseProgram(0);
+	}
+
+	ShadowMapDrawPass::ShadowMapDrawPass( KRenderer* renderer, KShader* shader ) : KPass::KPass(renderer, shader)    
+	{
+		LOG_TRACE("Shadow Map Draw Pass was succesfully created");
+	}
+
+	// this is a debug pass to visualize the shadow maps
+	void ShadowMapDrawPass::execute(const glm::mat4& view, const glm::mat4& viewProj) const	
+	{
+		
+		auto dirLight = owner_->getDirLight();
+
+		if(dirLight == nullptr)
+			return;
+
+		// Enable blending
+		glDisable(GL_BLEND);
+
+		shader_->Use();
+
+		for (int i = 0; i < 3; i++)
+		{
+			glm::mat4 m2w = glm::translate(glm::mat4(1), glm::vec3(-0.85 + i * 0.3, -0.3, 0)) * glm::scale(glm::mat4(1), glm::vec3(1 / 8.f, 1/8.f * 16/9.f, 0));
+
+			shader_->SetUniform("m2w", m2w);
+
+			//activate the textures of the semifinalImage
+			glActiveTexture(GL_TEXTURE0);
+			shader_->SetUniform("depthMap", 0);
+			glBindTexture(GL_TEXTURE_2D, buffers_.at("DepthBuffer" + std::to_string(i))->getAttachmentHandle(0));
+
+			renderQuad();
+		}
+
+		//go back to default
+		glActiveTexture(GL_TEXTURE0);
+		glBindVertexArray(0);
 		glUseProgram(0);
 	}
     void KPass::blitBuffers(const unsigned int src, const unsigned int dst, bool copy) const

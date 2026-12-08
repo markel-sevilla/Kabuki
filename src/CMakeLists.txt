@@ -12,6 +12,7 @@ add_library(${PROJECT_NAME} STATIC
             include/KbkTexture.h
             include/KbkLight.h
             include/KbkMesh.h
+            include/KbkDecal.h
             include/KbkVertex.h
             include/KbkRenderer.h
             include/Sink.h
@@ -22,6 +23,7 @@ add_library(${PROJECT_NAME} STATIC
             src/DebuggingInstance.cpp
             src/KbkPass.cpp
             src/KbkMesh.cpp
+            src/KbkDecal.cpp
             src/KbkTexture.cpp
             src/KbkLight.cpp
             src/KbkShader.cpp)
